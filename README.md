@@ -90,8 +90,9 @@ Organiser role), and seasons (create / activate / archive).
    automatically.
 6. If any scorer picks couldn't be matched (unknown or ambiguous name), a banner
    links to **Reconcile picks** — map each to the right player in one click.
-7. Click **Finalise & rescore** — every entry is (re)scored, the non-entry
-   default is applied, and the weekly + season tables update.
+7. Click **Save results** — every entry is (re)scored, the non-entry
+   default is applied, and the weekly + season tables update. Tick **Save
+   only** first if you want to park results without scoring yet.
 
 Tick **"International week"** on a game week when fixtures are country-vs-country:
 scorer labels then show national teams, but identities (and therefore picks)

@@ -195,6 +195,32 @@ class ResultsViewWeekGoalsTests(TestCase):
         # Position 1 (4) + 1 extra goal = 5.
         self.assertEqual(ws.s4, 5)
 
+    def test_save_only_stores_results_without_scoring(self):
+        resp = self.client.post(
+            reverse("manage:results", args=[self.gw.id]),
+            {
+                "action": "save",
+                "skip_scoring": "1",
+                f"fixture_{self.fix.id}_home": "2",
+                f"fixture_{self.fix.id}_away": "1",
+                "wg_player": [str(self.palmer.id)],
+                "wg_name": ["Cole Palmer"],
+                "wg_goals": ["2"],
+                f"tf_{self.q.id}": "true",
+            },
+            SERVER_NAME="localhost",
+        )
+        self.assertRedirects(resp, reverse("manage:results", args=[self.gw.id]))
+        self.fix.refresh_from_db()
+        self.assertEqual(self.fix.actual_home_score, 2)
+        self.gw.refresh_from_db()
+        self.assertNotEqual(self.gw.status, GameWeek.Status.FINALISED)
+        self.assertFalse(
+            WeeklyScore.objects.filter(
+                participant=self.part, game_week=self.gw
+            ).exists()
+        )
+
     def test_results_screen_lists_picked_scorer(self):
         resp = self.client.get(
             reverse("manage:results", args=[self.gw.id]), SERVER_NAME="localhost"

@@ -17,7 +17,7 @@
   {% if provider_configured %}
     <div class="card">
       <button class="btn btn-secondary" type="submit" name="action" value="autofill">Auto-fill linked fixtures from {{ provider_name }}</button>
-      <p class="muted" style="margin:.4rem 0 0;">Only fills fixtures with an external match id. Review &amp; override before finalising.</p>
+      <p class="muted" style="margin:.4rem 0 0;">Only fills fixtures with an external match id. Review &amp; override before saving.</p>
     </div>
   {% endif %}
 
@@ -77,10 +77,12 @@
     {% endfor %}
   </div>
 
+  <label class="muted" style="display:flex;align-items:center;gap:.5rem;margin:.8rem 0 .2rem;">
+    <input type="checkbox" name="skip_scoring" value="1">
+    Save only — don’t score the week yet
+  </label>
   <div class="btn-row">
-    <button class="btn btn-secondary" type="submit" name="action" value="save">Save results</button>
-    <button class="btn" type="submit" name="action" value="finalise"
-            onclick="return confirm('Score the week now? This (re)scores every entry from the results entered so far and applies the non-entry default. You can run it again any time.');">Score / Rescore</button>
+    <button class="btn" type="submit" name="action" value="save">Save results</button>
   </div>
   <a class="btn btn-secondary" href="{% url 'manage:dashboard' %}" style="margin-top:.6rem;">Back to dashboard</a>
 </form>

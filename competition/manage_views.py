@@ -303,19 +303,23 @@ def results(request, gw_id):
                 messages.success(
                     request,
                     f"Auto-filled {outcome['filled']} fixture(s) from "
-                    f"{outcome['provider_name']}. Review and override before finalising.",
+                    f"{outcome['provider_name']}. Review and override before saving.",
                 )
             return redirect("manage:results", gw_id=gw_id)
 
         results_ops.save_results(request.POST, game_week, fixtures, questions)
         results_ops.reresolve_picks(game_week)
 
-        if action == "finalise":
+        # Saving scores the week by default; the "save only" tickbox opts out
+        # (e.g. parking half-entered results without publishing scores).
+        if not request.POST.get("skip_scoring"):
             services.recompute_game_week(game_week)
             game_week.status = GameWeek.Status.FINALISED
             game_week.save(update_fields=["status"])
             messages.success(
-                request, "Results saved and all entries scored. Run Score / Rescore again whenever more results come in."
+                request,
+                "Results saved and all entries scored. Save again whenever "
+                "more results come in.",
             )
             return redirect("manage:dashboard")
 
