@@ -223,14 +223,37 @@ else:
 
 
 # --- Results provider --------------------------------------------------------
-# Swappable behind competition.providers. API-Football when a key is present,
-# otherwise a manual no-op provider.
+# Swappable behind competition.providers. "auto" tries FPL first (Premier
+# League, no key) and then API-Football when a key is present.
 
-RESULTS_PROVIDER = os.environ.get("RESULTS_PROVIDER", "auto")  # auto | apifootball | manual
+RESULTS_PROVIDER = os.environ.get("RESULTS_PROVIDER", "auto")  # auto | fpl | apifootball | manual
+FPL_ENABLED = env_bool("FPL_ENABLED", True)
+FPL_BASE_URL = os.environ.get("FPL_BASE_URL", "https://fantasy.premierleague.com/api")
 APIFOOTBALL_API_KEY = os.environ.get("APIFOOTBALL_API_KEY", "")
 APIFOOTBALL_BASE_URL = os.environ.get(
     "APIFOOTBALL_BASE_URL", "https://v3.football.api-sports.io"
 )
+# Fixtures are linked to feed matches by searching each day from the week's
+# deadline; this is how many days to look through (one feed request per day).
+APIFOOTBALL_SEARCH_DAYS = int(os.environ.get("APIFOOTBALL_SEARCH_DAYS", "4"))
+# Paid plans can fetch every match in one request; the free plan refuses it.
+APIFOOTBALL_BATCH_IDS = env_bool("APIFOOTBALL_BATCH_IDS", False)
+# Only feed matches from these countries' competitions are offered to the AI
+# when linking ("World" covers internationals and European competitions).
+APIFOOTBALL_COUNTRIES = [
+    c.strip()
+    for c in os.environ.get(
+        "APIFOOTBALL_COUNTRIES", "England,Scotland,Wales,World"
+    ).split(",")
+    if c.strip()
+]
+
+# --- AI glue -----------------------------------------------------------------
+# Claude links fixtures to feed matches, matches the feed's scorer names to the
+# picked players and suggests True/False answers (competition.ai). Optional:
+# without a key, auto-fill does exact matches only and leaves the questions.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+AI_MODEL = os.environ.get("AI_MODEL", "claude-opus-5-5")
 
 
 # --- Reminders ---------------------------------------------------------------

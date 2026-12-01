@@ -206,6 +206,9 @@ class Fixture(models.Model):
     away_team = models.CharField(max_length=120)
     kickoff = models.DateTimeField(null=True, blank=True)
     external_match_id = models.CharField(max_length=64, blank=True)  # optional feed link
+    # The feed's facts for this match, kept once it has finished so auto-fill
+    # needn't fetch them again (see results_ops.autofill).
+    feed_facts = models.JSONField(null=True, blank=True, editable=False)
     actual_home_score = models.PositiveSmallIntegerField(null=True, blank=True)
     actual_away_score = models.PositiveSmallIntegerField(null=True, blank=True)
 

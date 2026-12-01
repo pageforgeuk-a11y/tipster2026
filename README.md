@@ -85,9 +85,11 @@ Organiser role), and seasons (create / activate / archive).
 4. Players submit/edit until the deadline.
 5. After matches, click **"Enter results"** on the week (results-entry screen):
    final scores, goalscorers (name + which team they played for), correct
-   True/False answers. Optionally **auto-fill** linked fixtures from the
-   provider, then override anything. New scorers are added to the player list
-   automatically.
+   True/False answers. Optionally click **Auto-fill**: it finds each fixture
+   in the results feed, fills the scores of finished matches and — with an
+   Anthropic API key — the picked players' goals and the True/False answers
+   the match data settles (each with a one-line reason). Nothing is saved as
+   final until you review, override and save.
 6. If any scorer picks couldn't be matched (unknown or ambiguous name), a banner
    links to **Reconcile picks** — map each to the right player in one click.
 7. Click **Save results** — every entry is (re)scored, the non-entry
@@ -159,6 +161,10 @@ The repo includes `vercel.json` (serverless function + static build + cron) and
 - **Results** — `competition/providers/`. Implement `ResultsProvider` and wire it
   into `get_results_provider()`. API-Football is included; manual entry is always
   available and authoritative.
+- **AI glue** — `competition/ai.py`. With `ANTHROPIC_API_KEY` set, Claude links
+  the week's fixtures to feed matches, matches the feed's scorer names to the
+  picked players and suggests True/False answers. Without it, auto-fill makes
+  exact name matches only. `AI_MODEL` picks the model.
 
 ## Assumptions (spec §14 — confirm with the organiser)
 

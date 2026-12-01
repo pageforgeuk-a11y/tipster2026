@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from . import players as player_resolution
-from . import results_ops, services
+from . import ai, results_ops, services
 from .forms import (
     GameWeekForm,
     ParticipantForm,
@@ -39,7 +39,7 @@ from .models import (
     Team,
     TrueFalseQuestion,
 )
-from .providers import get_results_provider
+from .providers import get_results_providers, provider_label
 
 FIXTURE_COUNT = 10
 QUESTION_COUNT = 8
@@ -282,6 +282,10 @@ def week_setup(request, gw_id):
     )
 
 
+def _reasons_key(gw_id) -> str:
+    return f"autofill_reasons_{gw_id}"
+
+
 @organiser_required
 def results(request, gw_id):
     game_week = get_object_or_404(GameWeek, pk=gw_id)
@@ -292,19 +296,44 @@ def results(request, gw_id):
         action = request.POST.get("action", "save")
 
         if action == "autofill":
-            outcome = results_ops.autofill(game_week, fixtures)
+            outcome = results_ops.autofill(game_week, fixtures, questions)
             if not outcome["configured"]:
                 messages.warning(
                     request,
                     f"No results provider configured ({outcome['provider_name']}); "
                     "enter results manually.",
                 )
-            else:
-                messages.success(
-                    request,
-                    f"Auto-filled {outcome['filled']} fixture(s) from "
-                    f"{outcome['provider_name']}. Review and override before saving.",
+                return redirect("manage:results", gw_id=gw_id)
+            summary = (
+                f"Auto-filled {outcome['filled']} of {len(fixtures)} fixture(s) "
+                f"from {outcome['provider_name']}"
+            )
+            if outcome["linked"]:
+                summary += f", linking {outcome['linked']} to the feed"
+            if questions and outcome["ai"]:
+                summary += (
+                    f", and answered {outcome['answered']} of {len(questions)} "
+                    "question(s)"
                 )
+            messages.success(request, summary + ". Review everything, then save.")
+            for warning in outcome["warnings"]:
+                messages.warning(request, warning)
+            if not outcome["ai"]:
+                messages.info(
+                    request,
+                    "No ANTHROPIC_API_KEY is set, so only exact name matches were "
+                    "made and the True/False questions were left for you.",
+                )
+            # Shown once beside each question on the next page load.
+            notes = {
+                str(qid): f"Auto-filled: {reason}"
+                for qid, reason in outcome["reasons"].items()
+            }
+            notes.update(
+                (str(qid), f"Not auto-filled: {reason}")
+                for qid, reason in outcome["unanswered"].items()
+            )
+            request.session[_reasons_key(gw_id)] = notes
             return redirect("manage:results", gw_id=gw_id)
 
         results_ops.save_results(request.POST, game_week, fixtures, questions)
@@ -329,16 +358,21 @@ def results(request, gw_id):
         messages.success(request, "Results saved (not yet scored).")
         return redirect("manage:results", gw_id=gw_id)
 
-    provider = get_results_provider()
+    reasons = request.session.pop(_reasons_key(gw_id), {})
+    for question in questions:
+        question.autofill_reason = reasons.get(str(question.id), "")
+
+    providers = get_results_providers()
     return render(
         request,
         "competition/manage/results.html",
         {
+            "ai_configured": ai.is_configured(),
             "game_week": game_week,
             "fixtures": fixtures,
             "questions": questions,
-            "provider_name": provider.name,
-            "provider_configured": provider.is_configured(),
+            "provider_name": provider_label(providers),
+            "provider_configured": bool(providers),
             "scorer_rows": results_ops.picked_scorer_rows(game_week),
             "unresolved_count": results_ops.unresolved_picks(game_week).count(),
         },

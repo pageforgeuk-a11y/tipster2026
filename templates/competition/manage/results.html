@@ -16,8 +16,11 @@
 
   {% if provider_configured %}
     <div class="card">
-      <button class="btn btn-secondary" type="submit" name="action" value="autofill">Auto-fill linked fixtures from {{ provider_name }}</button>
-      <p class="muted" style="margin:.4rem 0 0;">Only fills fixtures with an external match id. Review &amp; override before saving.</p>
+      <button class="btn btn-secondary" type="submit" name="action" value="autofill">Auto-fill from {{ provider_name }}</button>
+      <p class="muted" style="margin:.4rem 0 0;">
+        Finds each fixture in the feed and fills the scores of finished matches{% if ai_configured %}, the picked players’ goals and the True/False answers it can settle{% else %} and the goals of picked players whose names match exactly{% endif %}.
+        Replaces anything unsaved on this page, and can take up to a minute. Review &amp; override before saving.
+      </p>
     </div>
   {% endif %}
 
@@ -67,7 +70,7 @@
   <div class="card">
     {% for q in questions %}
       <div class="tf-row">
-        <span>{{ q.order }}. {{ q.text }}</span>
+        <span>{{ q.order }}. {{ q.text }}{% if q.autofill_reason %}<br><span class="muted" style="font-size:.8rem;">{{ q.autofill_reason }}</span>{% endif %}</span>
         <select name="tf_{{ q.id }}" class="minput">
           <option value="" {% if q.correct_answer is None %}selected{% endif %}>—</option>
           <option value="true" {% if q.correct_answer is True %}selected{% endif %}>True</option>
