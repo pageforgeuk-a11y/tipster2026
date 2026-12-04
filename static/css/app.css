@@ -383,3 +383,29 @@ tr.me .rank { color: var(--primary); }
   .team-full { display: none; }
   .team-short { display: inline; }
 }
+
+/* --- Busy overlay (results auto-fill) ------------------------------------ */
+.busy-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--on-surface) 45%, transparent);
+}
+.busy-overlay[hidden] { display: none; }
+.busy-card {
+  max-width: 22rem; padding: 1.5rem; text-align: center;
+  background: #fff; border: 1px solid var(--border); border-radius: 1rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / .2);
+}
+.busy-title { margin: .9rem 0 .4rem; font-weight: 700; color: var(--primary-ink); }
+.busy-elapsed { margin: .6rem 0 0; min-height: 1.2em; font-size: .85rem; }
+.busy-spinner {
+  width: 2.75rem; height: 2.75rem; margin: 0 auto;
+  border: 4px solid var(--primary-tint); border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: busy-spin .9s linear infinite;
+}
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .busy-spinner { animation-duration: 3s; }
+}

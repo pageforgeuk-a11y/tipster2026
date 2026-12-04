@@ -19,7 +19,7 @@
       <button class="btn btn-secondary" type="submit" name="action" value="autofill">Auto-fill from {{ provider_name }}</button>
       <p class="muted" style="margin:.4rem 0 0;">
         Finds each fixture in the feed and fills the scores of finished matches{% if ai_configured %}, the picked players’ goals and the True/False answers it can settle{% else %} and the goals of picked players whose names match exactly{% endif %}.
-        Replaces anything unsaved on this page, and can take up to a minute. Review &amp; override before saving.
+        Replaces anything unsaved on this page, and usually takes 10–20 seconds. Review &amp; override before saving.
       </p>
     </div>
   {% endif %}
@@ -89,4 +89,41 @@
   </div>
   <a class="btn btn-secondary" href="{% url 'manage:dashboard' %}" style="margin-top:.6rem;">Back to dashboard</a>
 </form>
+
+{% if provider_configured %}
+<div class="busy-overlay" id="autofill-busy" role="status" aria-live="polite" hidden>
+  <div class="busy-card">
+    <div class="busy-spinner" aria-hidden="true"></div>
+    <p class="busy-title">Auto-filling results…</p>
+    <p class="muted" style="margin:0;">Finding the matches, fetching the results and checking the questions. This usually takes 10–20 seconds — keep this page open.</p>
+    <p class="muted busy-elapsed" id="autofill-elapsed"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var form = document.querySelector('main form[method="post"]');
+  var overlay = document.getElementById('autofill-busy');
+  var elapsed = document.getElementById('autofill-elapsed');
+  var timer = null;
+  if (!form || !overlay) return;
+  form.addEventListener('submit', function (event) {
+    if (!event.submitter || event.submitter.value !== 'autofill') return;
+    if (timer) { event.preventDefault(); return; }  // already running
+    var started = Date.now();
+    overlay.hidden = false;
+    timer = setInterval(function () {
+      var s = Math.round((Date.now() - started) / 1000);
+      elapsed.textContent = s + ' seconds so far' + (s > 45 ? ' — nearly at the limit, it will finish or report back shortly.' : '');
+    }, 1000);
+  });
+  // Coming back with the browser's Back button restores the page as it was left.
+  window.addEventListener('pageshow', function () {
+    overlay.hidden = true;
+    clearInterval(timer);
+    timer = null;
+    elapsed.textContent = '';
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}
