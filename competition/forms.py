@@ -127,11 +127,15 @@ class EntryForm(forms.Form):
         for fixture in self.fixtures:
             self.fields[f"fixture_{fixture.id}_home"] = forms.IntegerField(
                 required=False, min_value=0, max_value=99,
-                widget=forms.NumberInput(attrs={"class": "score-input", "inputmode": "numeric"}),
+                widget=forms.NumberInput(
+                    attrs={"class": "score-input", "inputmode": "numeric", "placeholder": "–"}
+                ),
             )
             self.fields[f"fixture_{fixture.id}_away"] = forms.IntegerField(
                 required=False, min_value=0, max_value=99,
-                widget=forms.NumberInput(attrs={"class": "score-input", "inputmode": "numeric"}),
+                widget=forms.NumberInput(
+                    attrs={"class": "score-input", "inputmode": "numeric", "placeholder": "–"}
+                ),
             )
 
         self.fields["total_goals"] = forms.IntegerField(

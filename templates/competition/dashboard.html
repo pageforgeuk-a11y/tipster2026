@@ -1,53 +1,92 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}Home — K.H.S.S.C. Tipsters{% endblock %}
 {% block content %}
-<p style="font-size:1.25rem;margin:.4rem 0 1rem;"><span class="muted">Team:</span> <b>{{ participant.display_name }}</b></p>
-
-{% if results_week %}
-<div class="hero" style="border:2px solid var(--primary);">
-  <div class="hero-head">
-    <div>
-      <p class="muted" style="margin:0 0 .2rem;text-transform:uppercase;letter-spacing:.05em;font-size:.8rem;">Latest results</p>
-      <h2 style="margin:0;">Game Week {{ results_week.week_number }}{% if results_week.title %} — {{ results_week.title }}{% endif %}</h2>
-    </div>
-    <span class="pill pill-{{ results_week.display_status.pill }}">{{ results_week.display_status.label }}</span>
-  </div>
-  <div class="btn-row">
-    <a class="btn" href="{% url 'weekly_leaderboard' results_week.week_number %}">See the weekly table →</a>
-  </div>
-</div>
-{% endif %}
+<p class="eyebrow">Welcome back</p>
+<h1>{{ participant.display_name }}</h1>
 
 {% if open_week %}
-<div class="hero">
-  <div class="hero-head">
+<section class="card week-card">
+  <div class="week-card-head">
     <div>
+      <p class="eyebrow">This week</p>
       <h2>Game Week {{ open_week.week_number }}{% if open_week.title %} — {{ open_week.title }}{% endif %}</h2>
-      <p class="muted" style="margin:.3rem 0 0;">Deadline: {{ open_week.deadline|date:"D j M, H:i" }} (UK)</p>
-      <p class="countdown" id="home-countdown" data-deadline="{{ open_week.deadline|date:'c' }}"
-         style="margin:.3rem 0 0;font-weight:600;display:none;"></p>
     </div>
-    <span class="pill pill-open">Open</span>
+    <span class="countdown" id="home-countdown" data-deadline="{{ open_week.deadline|date:'c' }}" style="display:none;"></span>
   </div>
+  <p class="meta-line">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Deadline {{ open_week.deadline|date:"D j M, H:i" }} (UK)
+  </p>
+  <p class="status-line">
+    <span>Your entry</span>
+    <span class="muted">{% if open_week.my_entry.is_locked %}Emailed and locked{% elif open_week.my_entry %}Saved — you can still edit{% else %}Not started{% endif %}</span>
+  </p>
   <div class="btn-row">
     <a class="btn" href="{% url 'entry' open_week.week_number %}">
-      {% if open_week.my_entry %}Edit my entry{% else %}Make my predictions{% endif %}
+      {% if open_week.my_entry.is_locked %}View my entry{% elif open_week.my_entry %}Edit my entry{% else %}Make my predictions{% endif %}
     </a>
-    <a class="btn btn-secondary" href="{% url 'weekly_leaderboard' open_week.week_number %}">Weekly table</a>
   </div>
-</div>
+</section>
 {% else %}
-<div class="card"><p class="muted">No game week is open right now. The next one will appear here.</p></div>
+<div class="card"><p class="muted" style="margin:0;">No game week is open right now. The next one will appear here.</p></div>
 {% endif %}
 
-<h2 id="weeks">All game weeks</h2>
+{% if my_row or results_week %}
+<div class="stat-grid">
+  {% if my_row %}
+  <a class="card stat" href="{% url 'season_leaderboard' %}">
+    <span class="stat-label">Season position</span>
+    <span class="stat-value">{{ my_row.rank|ordinal }} <small>of {{ team_count }}</small></span>
+    <span class="muted" style="font-size:.82rem;font-weight:600;">{{ my_row.score.total }} points</span>
+  </a>
+  {% endif %}
+  {% if results_week %}
+  <a class="card stat" href="{% url 'weekly_leaderboard' results_week.week_number %}">
+    <span class="stat-label">Game Week {{ results_week.week_number }}</span>
+    {% if my_last %}
+      <span class="stat-value">{{ my_last.total }} <small>points</small></span>
+    {% else %}
+      <span class="stat-value">– <small>no score yet</small></span>
+    {% endif %}
+    <span><span class="pill pill-{{ results_week.display_status.pill }}">{{ results_week.display_status.label }}</span></span>
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if season_top %}
+<div class="section-head">
+  <h2>Season table</h2>
+  <a href="{% url 'season_leaderboard' %}">See all</a>
+</div>
 <div class="card">
+  <table class="lb">
+    <thead><tr><th class="rank">#</th><th>Team</th><th class="num">Avg</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for row in season_top %}
+        <tr class="{% if row.participant.id == participant.id %}me{% endif %}">
+          <td class="rank">{{ row.rank }}</td>
+          <td><a href="{% url 'season_team' row.participant.id %}">{{ row.participant.display_name }}</a></td>
+          <td class="num">{{ row.average }}</td>
+          <td class="num"><b>{{ row.score.total }}</b></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<div class="section-head" id="weeks">
+  <h2>Game weeks</h2>
+</div>
+<div class="card card-flush">
   <ul class="week-list">
     {% for w in weeks %}
       <li>
-        <div>
+        <div class="wk-title">
           <b>GW{{ w.week_number }}</b>
-          {% if w.title %}<span class="muted"> — {{ w.title }}</span>{% endif %}
+          {% if w.title %}<span class="muted">{{ w.title }}</span>{% endif %}
           <span class="pill pill-{{ w.display_status.pill }}">{{ w.display_status.label }}</span>
         </div>
         <div class="wk-actions">
@@ -70,30 +109,7 @@
   <a class="btn btn-secondary" href="?show={{ next_show }}#weeks">Show {{ next_batch }} more ({{ remaining_weeks }} older week{{ remaining_weeks|pluralize }})</a>
 {% endif %}
 
-{% if season_top %}
-<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
-  <h2 style="margin:0;">Season table</h2>
-  <a href="{% url 'season_leaderboard' %}">Full table →</a>
-</div>
-<div class="card">
-  <table class="lb">
-    <thead><tr><th class="rank">#</th><th>Team</th><th class="num">Avg</th><th class="num">Total</th></tr></thead>
-    <tbody>
-      {% for row in season_top %}
-        <tr class="{% if row.participant.id == participant.id %}me{% endif %}">
-          <td class="rank">{{ row.rank }}</td>
-          <td><a href="{% url 'season_team' row.participant.id %}">{{ row.participant.display_name }}</a></td>
-          <td class="num">{{ row.average }}</td>
-          <td class="num"><b>{{ row.score.total }}</b></td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <p class="muted" style="margin:.6rem 0 0;text-align:center;"><a href="{% url 'season_leaderboard' %}">See the full season table →</a></p>
-</div>
-{% endif %}
-
-<p class="muted" style="text-align:center;"><a href="{% url 'password_change' %}">Change password</a></p>
+<p class="muted" style="text-align:center;margin-top:1.5rem;"><a href="{% url 'password_change' %}">Change password</a></p>
 
 <script>
   // Home-page countdown: only surfaces when the open week's deadline is under a
@@ -107,7 +123,7 @@
       var diff = deadline - Date.now();
       if (diff <= 0) {
         el.style.display = '';
-        el.textContent = '⏰ Deadline passed';
+        el.textContent = 'Deadline passed';
         return;
       }
       if (diff > WEEK) { el.style.display = 'none'; return; }  // >7 days: hide
@@ -115,7 +131,7 @@
       var h = Math.floor(diff % 86400000 / 3600000);
       var m = Math.floor(diff % 3600000 / 60000);
       el.style.display = '';
-      el.textContent = '⏰ Closes in ' + (d ? d + 'd ' : '') + h + 'h ' + m + 'm';
+      el.textContent = (d ? d + 'd ' : '') + h + 'h ' + m + 'm left';
     }
     tick();
     setInterval(tick, 30000);

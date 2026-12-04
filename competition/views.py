@@ -88,10 +88,26 @@ def dashboard(request):
     for w in weeks:
         w.my_entry = my_entries.get(w.id)
 
+    # Where this team stands, for the summary tiles.
+    board = services.season_leaderboard(season.id)
+    my_row = next((r for r in board if r["participant"].id == participant.id), None)
+    my_last = (
+        WeeklyScore.objects.filter(participant=participant, game_week=results_week).first()
+        if results_week
+        else None
+    )
+    if open_week:
+        open_week.my_entry = Entry.objects.filter(
+            participant=participant, game_week=open_week
+        ).first()
+
     return render(
         request,
         "competition/dashboard.html",
         {
+            "my_row": my_row,
+            "team_count": len(board),
+            "my_last": my_last,
             "participant": participant,
             "season": season,
             "open_week": open_week,
@@ -100,7 +116,7 @@ def dashboard(request):
             "remaining_weeks": remaining_weeks,
             "next_show": show + WEEKS_PAGE,
             "next_batch": min(WEEKS_PAGE, remaining_weeks),
-            "season_top": services.season_leaderboard(season.id)[:10],
+            "season_top": board[:10],
         },
     )
 

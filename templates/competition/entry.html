@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}GW{{ game_week.week_number }} predictions{% endblock %}
 {% block content %}
-<h1>GW{{ game_week.week_number }} predictions</h1>
-<p class="muted">
-  Deadline: {{ game_week.deadline|date:"D j M Y, H:i" }} (UK)
+<div class="week-card-head">
+  <div>
+    <h1 style="margin-bottom:.1rem;">Game Week {{ game_week.week_number }}</h1>
+    <p class="muted" style="margin:0 0 1rem;font-size:.9rem;">Deadline {{ game_week.deadline|date:"D j M, H:i" }} (UK)</p>
+  </div>
   {% if editable %}
-    — <span class="countdown" id="countdown" data-deadline="{{ game_week.deadline|date:'c' }}"></span>
+    <span class="countdown" id="countdown" data-deadline="{{ game_week.deadline|date:'c' }}"></span>
   {% else %}
-    — <span class="pill pill-locked">Locked</span>
+    <span class="pill pill-locked">Locked</span>
   {% endif %}
-</p>
+</div>
 
 {% if not editable %}
   <div class="card"><p>
@@ -20,7 +22,11 @@
 <form method="post" id="entry-form">
   {% csrf_token %}
 
-  <div class="progress" id="entry-progress" aria-live="polite"></div>
+  <div class="progress" id="entry-progress">
+    <div class="progress-head" id="progress-count" aria-live="polite"></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-detail" id="progress-detail"></div>
+  </div>
 
   <h2>1 · Match results &amp; scores</h2>
   <div class="card">
@@ -40,11 +46,11 @@
 
   <h2>2 · Total goals (all 10 matches)</h2>
   <div class="card">
-    <div class="field">
+    <div class="field field-inline">
       <label for="{{ form.total_goals.id_for_label }}">Your predicted total goals</label>
       {{ form.total_goals }}
-      {{ form.total_goals.errors }}
     </div>
+    {{ form.total_goals.errors }}
   </div>
 
   <h2>3 · True or False</h2>
@@ -75,11 +81,13 @@
     </datalist>
   </div>
 
-  <div class="btn-row">
-    <button class="btn" type="submit">Save predictions</button>
-    <a class="btn btn-secondary" href="{% url 'dashboard' %}">Back</a>
+  <p class="muted" style="font-size:.9rem;">You can edit freely until the deadline. Blank fields score 0.</p>
+  <div class="savebar">
+    <div class="btn-row">
+      <button class="btn" type="submit">Save predictions</button>
+      <a class="btn btn-secondary" href="{% url 'dashboard' %}">Back</a>
+    </div>
   </div>
-  <p class="muted" style="margin-top:.6rem;">You can edit freely until the deadline. Blank fields score 0.</p>
 </form>
 
 <script>
@@ -99,38 +107,41 @@
     setInterval(tick, 30000);
   })();
 
-  // Live "what's left to fill" counter.
+  // Live progress: how much of the sheet is filled in, and what's left.
   (function () {
     var box = document.getElementById('entry-progress');
     if (!box) return;
-    var fixtures = Array.prototype.slice.call(document.querySelectorAll('.fixture'));
-    var totalGoals = document.querySelector('[name="total_goals"]');
-    var scorers = Array.prototype.slice.call(document.querySelectorAll('.scorer-input'));
+    var count = document.getElementById('progress-count');
+    var detail = document.getElementById('progress-detail');
+    var fill = document.getElementById('progress-fill');
+    var form = document.getElementById('entry-form');
+    var fixtures = Array.prototype.slice.call(form.querySelectorAll('.fixture'));
+    var totalGoals = form.querySelector('[name="total_goals"]');
+    var scorers = Array.prototype.slice.call(form.querySelectorAll('.scorer-input'));
 
-    function chip(label, ok, text) {
-      return '<span class="' + (ok ? 'ok' : 'todo') + '">' + label + ' ' + text + '</span>';
-    }
     function update() {
-      var done = 0;
-      fixtures.forEach(function (fx) {
+      var scores = fixtures.filter(function (fx) {
         var ins = fx.querySelectorAll('.score-input');
-        if (ins.length === 2 && ins[0].value !== '' && ins[1].value !== '') done++;
-      });
-      var tgOk = totalGoals && totalGoals.value !== '';
+        return ins.length === 2 && ins[0].value !== '' && ins[1].value !== '';
+      }).length;
+      var tg = totalGoals && totalGoals.value !== '' ? 1 : 0;
       var sc = scorers.filter(function (s) { return s.value.trim() !== ''; }).length;
 
-      var parts = [
-        chip('Scores', done === fixtures.length, done + '/' + fixtures.length),
-        chip('Total goals', tgOk, tgOk ? '✓' : 'to do'),
-        '<span class="' + (sc === 4 ? 'ok' : '') + '">Scorers ' + sc + '/4</span>'
-      ];
-      var left = (fixtures.length - done) + (tgOk ? 0 : 1);
-      var head = left === 0
-        ? '<b>All filled in 🎉</b> '
-        : '<b>' + left + ' still to fill</b> ';
-      box.innerHTML = head + parts.join(' · ');
+      // True/False always has an answer (it defaults to True), so it isn't counted.
+      var done = scores + tg + sc;
+      var total = fixtures.length + (totalGoals ? 1 : 0) + scorers.length;
+      var todo = [];
+      if (scores < fixtures.length) todo.push((fixtures.length - scores) + ' score' + (fixtures.length - scores === 1 ? '' : 's'));
+      if (totalGoals && !tg) todo.push('total goals');
+      if (sc < scorers.length) todo.push((scorers.length - sc) + ' scorer' + (scorers.length - sc === 1 ? '' : 's'));
+
+      count.textContent = done === total ? 'All filled in' : done + ' of ' + total + ' filled in';
+      detail.textContent = todo.length ? 'Left: ' + todo.join(', ') : 'Remember to save';
+      fill.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+      box.classList.toggle('is-done', done === total);
     }
-    document.addEventListener('input', update);
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
     update();
   })();
 
